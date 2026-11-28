@@ -118,7 +118,9 @@ def parse_quotes(payload: Mapping[str, Any]) -> dict[str, PreOpenQuote]:
             prev_close_paise=_paise(_first(item, "prev_close_price", "close_price")),
             total_buy_quantity=_int(_first(item, "total_buy_quantity", "tbq")),
             total_sell_quantity=_int(_first(item, "total_sell_quantity", "tsq")),
-            imbalance_quantity=_int(_first(item, "indicative_imbalance_quantity_total", "iiqTotal")),
+            imbalance_quantity=_int(
+                _first(item, "indicative_imbalance_quantity_total", "iiqTotal")
+            ),
         )
     return quotes
 
@@ -151,6 +153,8 @@ class UpstoxDataClient:
         out: dict[str, PreOpenQuote] = {}
         for start in range(0, len(instrument_keys), QUOTES_BATCH):
             batch = ",".join(instrument_keys[start : start + QUOTES_BATCH])
-            payload = await self._get(f"/v3/market-quote/quotes?instrument_key={quote(batch, safe=',')}")
+            payload = await self._get(
+                f"/v3/market-quote/quotes?instrument_key={quote(batch, safe=',')}"
+            )
             out.update(parse_quotes(payload))
         return out
