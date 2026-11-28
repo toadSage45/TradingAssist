@@ -121,6 +121,8 @@ def parse_quotes(payload: Mapping[str, Any]) -> dict[str, PreOpenQuote]:
             imbalance_quantity=_int(
                 _first(item, "indicative_imbalance_quantity_total", "iiqTotal")
             ),
+            lower_circuit_paise=_paise(item.get("lower_circuit_limit")),
+            upper_circuit_paise=_paise(item.get("upper_circuit_limit")),
         )
     return quotes
 

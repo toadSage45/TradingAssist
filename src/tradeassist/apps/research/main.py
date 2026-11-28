@@ -39,6 +39,9 @@ from tradeassist.research.adapters import (
 from tradeassist.research.config import load_research_config
 from tradeassist.research.documents.store import AttachmentStore
 from tradeassist.research.handoff import HandoffPublisher
+from tradeassist.research.market_data.history import UpstoxHistoryClient
+from tradeassist.research.market_data.lake import MinuteLake
+from tradeassist.research.nightly import NightlyScreenerJob
 from tradeassist.research.pipeline import MorningPipeline
 from tradeassist.research.retrieval.embeddings import FastEmbedder
 from tradeassist.research.scoring.backends import (
@@ -145,9 +148,30 @@ async def amain(settings: AppSettings) -> int:
         manifest = await pipeline.run(day)
         log.info("morning_done", health=manifest.overall_health.value if manifest else None)
 
+    async def nightly_screener() -> None:
+        if upstox is None or settings.upstox_analytics_token is None:
+            log.error("nightly_screener_needs_upstox_token")
+            return
+        master = await load_master(exec_pool)
+        if master is None:
+            log.error("nightly_screener_no_instrument_master")
+            return
+        universe = sorted(
+            (i for i in master.instruments.values() if i.is_fo_underlying and i.series == "EQ"),
+            key=lambda i: i.symbol,
+        )
+        job = NightlyScreenerJob(
+            clock, calendar, http,
+            UpstoxHistoryClient(http, settings.upstox_analytics_token.get_secret_value()),
+            MinuteLake(settings.data_dir / "lake"), settings.data_dir / "screener_state", valkey,
+        )  # fmt: skip
+        report = await job.run(clock.today_ist(), universe)
+        log.info("nightly_screener_report", states=report.states, unusable=len(report.unusable))
+
     scheduler = AsyncScheduler(clock, calendar.is_trading_day)
     scheduler.add(Job("stage0_precache", time(20, 30), stage0, misfire_grace_s=3 * 3600))
     scheduler.add(Job("morning_pipeline", time(8, 0), morning, misfire_grace_s=15 * 60))
+    scheduler.add(Job("nightly_screener", time(17, 30), nightly_screener, misfire_grace_s=4 * 3600))
     try:
         await scheduler.run(clock.today_ist(), days=3650)
     finally:

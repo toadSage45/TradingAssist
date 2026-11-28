@@ -13,8 +13,10 @@ from __future__ import annotations
 import csv
 import io
 import re
+import zipfile
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from tradeassist.infrastructure.feeds.rss import parse_date
 
@@ -122,3 +124,62 @@ def parse_participant_oi(text: str) -> ParticipantOIDay:
     if missing:
         raise NseFileError(f"participant OI rows missing: {sorted(missing)}")
     return ParticipantOIDay(as_of, by_type)
+
+
+def bhavcopy_udiff_url(day: date) -> str:
+    return f"{NSE_ARCHIVES}/content/cm/BhavCopy_NSE_CM_0_0_0_{day:%Y%m%d}_F_0000.csv.zip"
+
+
+@dataclass(frozen=True, slots=True)
+class BhavRow:
+    symbol: str
+    isin: str
+    series: str
+    open: int  # paise, raw (unadjusted)
+    high: int
+    low: int
+    close: int
+    prev_close: int
+    volume: int
+    traded_value_paise: int
+
+
+def _paise(text: str) -> int:
+    return int((Decimal(text.strip()) * 100).to_integral_value())
+
+
+def parse_bhavcopy_udiff(
+    raw: bytes, series: frozenset[str] = frozenset({"EQ"})
+) -> dict[str, BhavRow]:
+    """NSE UDiFF cash bhavcopy (zip or csv). Verified 2026-11-28 against Upstox daily bars."""
+    if raw[:2] == b"PK":
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            raw = zf.read(zf.namelist()[0])
+    rows: dict[str, BhavRow] = {}
+    reader = csv.DictReader(io.StringIO(raw.decode("utf-8", errors="replace")))
+    required = {"TckrSymb", "ISIN", "SctySrs", "OpnPric", "ClsPric", "TtlTradgVol"}
+    if not required <= set(reader.fieldnames or ()):
+        raise NseFileError("bhavcopy header changed")
+    for rec in reader:
+        if rec["SctySrs"].strip() not in series:
+            continue
+        rows[rec["TckrSymb"].strip()] = BhavRow(
+            rec["TckrSymb"].strip(), rec["ISIN"].strip(), rec["SctySrs"].strip(),
+            _paise(rec["OpnPric"]), _paise(rec["HghPric"]), _paise(rec["LwPric"]),
+            _paise(rec["ClsPric"]), _paise(rec["PrvsClsgPric"]), int(rec["TtlTradgVol"]),
+            _paise(rec["TtlTrfVal"]),
+        )  # fmt: skip
+    return rows
+
+
+def index_constituents_url(slug: str) -> str:
+    """``slug`` like ``niftyit`` -> ind_niftyitlist.csv on nsearchives."""
+    return f"{NSE_ARCHIVES}/content/indices/ind_{slug}list.csv"
+
+
+def parse_index_constituents(text: str) -> dict[str, tuple[str, str]]:
+    """symbol -> (ISIN, industry) from an NSE index constituent file."""
+    out = {}
+    for rec in csv.DictReader(io.StringIO(text)):
+        out[rec["Symbol"].strip()] = (rec["ISIN Code"].strip(), rec["Industry"].strip())
+    return out

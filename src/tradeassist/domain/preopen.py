@@ -14,6 +14,8 @@ class PreOpenQuote:
     total_buy_quantity: int | None = None
     total_sell_quantity: int | None = None
     imbalance_quantity: int | None = None
+    lower_circuit_paise: int | None = None
+    upper_circuit_paise: int | None = None
 
 
 def gap_pct(iep_paise: int | None, prev_close_paise: int | None) -> float | None:
