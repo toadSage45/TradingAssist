@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.json
+htmlcov/
+.hypothesis/
+dist/
+.env
+.env.*
+secrets/*.dec.*
+data/
+*.age.key

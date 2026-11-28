@@ -1,0 +1,116 @@
+# NSE trading calendar (cash + F&O), authoritative tier (Phase 0.6).
+# A year is CONFIRMED only once NSE's official holiday circular has been entered.
+# The system refuses to treat dates in an unconfirmed year as trading days for live trading.
+#
+# 2026: NSE/CMTR/71775, NSE/FAOP/71777 (2025-12-12) + ad-hoc NSE/CMTR/72260 (0B V34).
+# 2027: NOT YET PUBLISHED by NSE (expected mid-December 2026). Provisional list from
+#       third-party projections (0B V34) — replace with the circular when released.
+# 2024/2025: from NSE circulars via delegation D01 (docs/delegation/D01-result.md).
+# Muhurat days are holidays for the normal session AND carry a special session.
+schema_version: 1
+years:
+  2024:
+    confirmed: true
+    sources: ["NSE/CMTR/59722", "NSE/FAOP/59723", "NSE/CMTR/60338", "NSE/FAOP/60337",
+              "NSE/MSD/60340", "NSE/MSD/60677", "NSE/CMTR/61518", "NSE/FAOP/61517",
+              "NSE/MSD/61893", "NSE/CMTR/64628", "NSE/CMTR/64960", "NSE/FAOP/64959"]
+    holidays:
+      - { date: 2024-01-22, name: "Holiday under Negotiable Instruments Act (ad-hoc)" }
+      - { date: 2024-01-26, name: "Republic Day" }
+      - { date: 2024-03-08, name: "Mahashivratri" }
+      - { date: 2024-03-25, name: "Holi" }
+      - { date: 2024-03-29, name: "Good Friday" }
+      - { date: 2024-04-11, name: "Id-Ul-Fitr (Ramadan Eid)" }
+      - { date: 2024-04-17, name: "Shri Ram Navami" }
+      - { date: 2024-05-01, name: "Maharashtra Day" }
+      - { date: 2024-05-20, name: "Parliamentary Elections in Mumbai (ad-hoc)" }
+      - { date: 2024-06-17, name: "Bakri Id" }
+      - { date: 2024-07-17, name: "Muharram" }
+      - { date: 2024-08-15, name: "Independence Day / Parsi New Year" }
+      - { date: 2024-10-02, name: "Mahatma Gandhi Jayanti" }
+      - { date: 2024-11-01, name: "Diwali Laxmi Pujan (Muhurat session held)" }
+      - { date: 2024-11-15, name: "Gurunanak Jayanti" }
+      - { date: 2024-11-20, name: "Assembly Elections in Maharashtra (ad-hoc)" }
+      - { date: 2024-12-25, name: "Christmas" }
+    special_sessions:
+      - { date: 2024-01-20, name: "Saturday live session (primary site)", source: "NSE/MSD/60340",
+          pre_open_start: "09:00", market_open: "09:15", close: "15:30" }
+      - { date: 2024-03-02, name: "Special live session 1 (primary site)", source: "NSE/MSD/60677",
+          pre_open_start: "09:00", market_open: "09:15", close: "10:00" }
+      - { date: 2024-03-02, name: "Special live session 2 (DR site)", source: "NSE/MSD/60677",
+          pre_open_start: "11:15", market_open: "11:30", close: "12:30" }
+      - { date: 2024-05-18, name: "Special live session 1 (primary site)", source: "NSE/MSD/61893",
+          pre_open_start: "09:00", market_open: "09:15", close: "10:00" }
+      - { date: 2024-05-18, name: "Special live session 2 (DR site)", source: "NSE/MSD/61893",
+          pre_open_start: "11:15", market_open: "11:30", close: "12:30" }
+      - { date: 2024-11-01, name: "Diwali Muhurat trading", source: "NSE/CMTR/64628",
+          pre_open_start: "17:45", market_open: "18:00", close: "19:00" }
+  2025:
+    confirmed: true
+    notes: "Base list, Budget Saturday and Muhurat verified; other ad-hoc closures/DR sessions not exhaustively audited (D01)."
+    sources: ["NSE/CMTR/65587", "NSE/FAOP/65588", "NSE/CMTR/65729", "NSE/FAOP/65730",
+              "NSE/CMTR/70319", "NSE/FAOP/70320"]
+    holidays:
+      - { date: 2025-02-26, name: "Mahashivratri" }
+      - { date: 2025-03-14, name: "Holi" }
+      - { date: 2025-03-31, name: "Id-Ul-Fitr (Ramadan Eid)" }
+      - { date: 2025-04-10, name: "Shri Mahavir Jayanti" }
+      - { date: 2025-04-14, name: "Dr. Baba Saheb Ambedkar Jayanti" }
+      - { date: 2025-04-18, name: "Good Friday" }
+      - { date: 2025-05-01, name: "Maharashtra Day" }
+      - { date: 2025-08-15, name: "Independence Day" }
+      - { date: 2025-08-27, name: "Ganesh Chaturthi" }
+      - { date: 2025-10-02, name: "Mahatma Gandhi Jayanti / Dussehra" }
+      - { date: 2025-10-21, name: "Diwali Laxmi Pujan (Muhurat session held)" }
+      - { date: 2025-10-22, name: "Diwali-Balipratipada" }
+      - { date: 2025-11-05, name: "Prakash Gurpurb Sri Guru Nanak Dev" }
+      - { date: 2025-12-25, name: "Christmas" }
+    special_sessions:
+      - { date: 2025-02-01, name: "Union Budget Saturday session", source: "NSE/CMTR/65729",
+          pre_open_start: "09:00", market_open: "09:15", close: "15:30" }
+      - { date: 2025-10-21, name: "Diwali Muhurat trading", source: "NSE/CMTR/70319",
+          pre_open_start: "13:30", market_open: "13:45", close: "14:45" }
+  2026:
+    confirmed: true
+    sources: ["NSE/CMTR/71775", "NSE/FAOP/71777", "NSE/CMTR/72260"]
+    holidays:
+      - { date: 2026-01-15, name: "Maharashtra Municipal Corporation Elections (ad-hoc)" }
+      - { date: 2026-01-26, name: "Republic Day" }
+      - { date: 2026-03-03, name: "Holi" }
+      - { date: 2026-03-26, name: "Shri Ram Navami" }
+      - { date: 2026-03-31, name: "Shri Mahavir Jayanti" }
+      - { date: 2026-04-03, name: "Good Friday" }
+      - { date: 2026-04-14, name: "Dr. Baba Saheb Ambedkar Jayanti" }
+      - { date: 2026-05-01, name: "Maharashtra Day" }
+      - { date: 2026-05-28, name: "Bakri Id" }
+      - { date: 2026-06-26, name: "Muharram" }
+      - { date: 2026-09-14, name: "Ganesh Chaturthi" }
+      - { date: 2026-10-02, name: "Mahatma Gandhi Jayanti" }
+      - { date: 2026-10-20, name: "Dussehra" }
+      - { date: 2026-11-10, name: "Diwali-Balipratipada" }
+      - { date: 2026-11-24, name: "Prakash Gurpurb Sri Guru Nanak Dev" }
+      - { date: 2026-12-25, name: "Christmas" }
+    special_sessions:
+      - date: 2026-11-08
+        name: "Diwali Muhurat Trading (Sunday)"
+        source: "NSE/FAOP/76940"
+        pre_open_start: "14:05"
+        market_open: "14:20"
+        close: "15:40"
+        # The system never opens new positions in special sessions unless the broker's
+        # cutoff for that session is confirmed (Phase 5.6).
+  2027:
+    confirmed: false
+    sources: ["provisional third-party projection (0B V34); NSE circular pending"]
+    holidays:
+      - { date: 2027-01-26, name: "Republic Day" }
+      - { date: 2027-03-10, name: "Id-Ul-Fitr" }
+      - { date: 2027-03-22, name: "Holi" }
+      - { date: 2027-03-26, name: "Good Friday" }
+      - { date: 2027-04-14, name: "Dr. Baba Saheb Ambedkar Jayanti" }
+      - { date: 2027-04-15, name: "Shri Ram Navami" }
+      - { date: 2027-04-19, name: "Shri Mahavir Jayanti" }
+      - { date: 2027-05-17, name: "Bakri Id" }
+      - { date: 2027-06-16, name: "Muharram" }
+      - { date: 2027-10-29, name: "Diwali Laxmi Pujan (Muhurat expected)" }
+    special_sessions: []

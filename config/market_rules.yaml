@@ -1,0 +1,177 @@
+# NSE market rules, effective-dated. YAML 1.2 (ruamel.yaml); times are IST.
+# Source of truth: docs/research-reports/phase-0B.md (verified 2026-11-28).
+# Covers cash-segment intraday (MIS) trading. F&O fee schedules and lot sizes are
+# added when F&O is enabled (backlog). Never edit a past version's values to change
+# the present: add a new version with a new effective_from instead.
+#
+# Fractions, not percent: 0.00025 == 0.025 %.
+schema_version: 1
+versions:
+  - id: nse_cash_2024_baseline
+    effective_from: 2024-01-01
+    effective_to: 2024-09-30
+    sources: ["0B V19 (STT)", "0B V20 (slab-era exchange charges)", "0B V13 (old pre-open)"]
+    notes: >-
+      Pre true-to-label. Exchange charge was slab-based; the value below is an
+      APPROXIMATION for backtests only. Flat 5-paise tick for all prices.
+    sessions:
+      pre_open_start: "09:00"
+      pre_open_random_close: { start: "09:07", end: "09:08" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:30"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: null
+      fno_close: "15:30"
+    tick_bands_paise:
+      - { max_price_paise: null, tick_paise: 5 }
+    equity_intraday:
+      stt_sell: "0.00025"
+      exchange_txn: "0.0000325"
+      exchange_txn_is_approximate: true
+      sebi_fee: "0.000001"
+      stamp_buy: "0.00003"
+      gst: "0.18"
+    algo:
+      ops_threshold: 10
+      client_ops_cap: 8
+      market_orders_allowed: false
+      static_ip_required: false
+
+  - id: nse_cash_2024_true_to_label
+    effective_from: 2024-10-01
+    effective_to: 2025-04-14
+    sources: ["0B V20: SEBI CIR/2024/92, NSE/FA/64323 (flat 0.00307% incl. IPFT)"]
+    sessions:
+      pre_open_start: "09:00"
+      pre_open_random_close: { start: "09:07", end: "09:08" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:30"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: null
+      fno_close: "15:30"
+    tick_bands_paise:
+      - { max_price_paise: null, tick_paise: 5 }
+    equity_intraday:
+      stt_sell: "0.00025"
+      exchange_txn: "0.0000307"
+      sebi_fee: "0.000001"
+      stamp_buy: "0.00003"
+      gst: "0.18"
+    algo:
+      ops_threshold: 10
+      client_ops_cap: 8
+      market_orders_allowed: false
+      static_ip_required: false
+
+  - id: nse_cash_2025_tick_bands
+    effective_from: 2025-04-15
+    effective_to: 2026-03-31
+    sources: ["0B V27: NSE/CMTR/67133 (six price-banded tick sizes)"]
+    sessions:
+      pre_open_start: "09:00"
+      pre_open_random_close: { start: "09:07", end: "09:08" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:30"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: null
+      fno_close: "15:30"
+    tick_bands_paise: &tick_bands_2025
+      - { max_price_paise: 24999, tick_paise: 1 }      # < Rs 250 -> 0.01
+      - { max_price_paise: 100000, tick_paise: 5 }     # Rs 250-1,000 -> 0.05
+      - { max_price_paise: 500000, tick_paise: 10 }    # > Rs 1,000-5,000 -> 0.10
+      - { max_price_paise: 1000000, tick_paise: 50 }   # > Rs 5,000-10,000 -> 0.50
+      - { max_price_paise: 2000000, tick_paise: 100 }  # > Rs 10,000-20,000 -> 1.00
+      - { max_price_paise: null, tick_paise: 500 }     # > Rs 20,000 -> 5.00
+    equity_intraday: &fees_2024_10
+      stt_sell: "0.00025"
+      exchange_txn: "0.0000307"
+      sebi_fee: "0.000001"
+      stamp_buy: "0.00003"
+      gst: "0.18"
+    algo:
+      ops_threshold: 10
+      client_ops_cap: 8
+      market_orders_allowed: false
+      static_ip_required: false
+
+  - id: nse_cash_2026_algo_framework
+    effective_from: 2026-04-01
+    effective_to: 2026-08-02
+    sources: ["0B V01-V05: SEBI CIR/2025/0000013 + CIR/2025/132 (mandatory for all brokers)"]
+    sessions:
+      pre_open_start: "09:00"
+      pre_open_random_close: { start: "09:07", end: "09:08" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:30"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: null
+      fno_close: "15:30"
+    tick_bands_paise: *tick_bands_2025
+    equity_intraday: *fees_2024_10
+    algo: &algo_2026
+      ops_threshold: 10
+      client_ops_cap: 8
+      market_orders_allowed: false
+      static_ip_required: true
+
+  - id: nse_cash_2026_cas_v1
+    effective_from: 2026-08-03
+    effective_to: 2026-09-06
+    sources: ["0B V10-V12: SEBI HO/.../2765/2026, NSE/FAOP/74467, NSE/CMTR/75479"]
+    notes: F&O-eligible cash stocks stop at 15:15 and enter a 15:15-15:35 closing auction.
+    sessions:
+      pre_open_start: "09:00"
+      pre_open_random_close: { start: "09:07", end: "09:08" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:15"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: { start: "15:15", end: "15:35" }
+      fno_close: "15:40"
+    tick_bands_paise: *tick_bands_2025
+    equity_intraday: *fees_2024_10
+    algo: *algo_2026
+
+  - id: nse_cash_2026_preopen_v2
+    effective_from: 2026-09-07
+    effective_to: 2026-12-06
+    sources: ["0B V13: SEBI HO/.../2765/2026 Para 5 (two-stage pre-open, random close 09:08-09:10)"]
+    sessions: &sessions_preopen_v2_cas_v1
+      pre_open_start: "09:00"
+      pre_open_market_orders_end: "09:05"
+      pre_open_random_close: { start: "09:08", end: "09:10" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:15"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: { start: "15:15", end: "15:35" }
+      fno_close: "15:40"
+    tick_bands_paise: *tick_bands_2025
+    equity_intraday: *fees_2024_10
+    algo: *algo_2026
+
+  - id: nse_cash_2026_cas_v2
+    effective_from: 2026-12-07
+    effective_to: null
+    sources: ["0B V10-V12: SEBI HO/.../23843/2026, NSE/CMTR/77355, NSE/FAOP/77356"]
+    notes: >-
+      Continuous trading back to 15:30 for all cash stocks; closing auction 15:30-15:40
+      for F&O stocks; F&O to 15:45 (expiring index contracts stop at 15:30 on expiry day).
+    sessions:
+      pre_open_start: "09:00"
+      pre_open_market_orders_end: "09:05"
+      pre_open_random_close: { start: "09:08", end: "09:10" }
+      pre_open_matching_end: "09:12"
+      market_open: "09:15"
+      cts_end_cas_stocks: "15:30"
+      cts_end_non_cas_stocks: "15:30"
+      closing_auction: { start: "15:30", end: "15:40" }
+      fno_close: "15:45"
+      fno_close_expiring_index: "15:30"
+    tick_bands_paise: *tick_bands_2025
+    equity_intraday: *fees_2024_10
+    algo: *algo_2026

@@ -1,0 +1,32 @@
+# Local development stack (Colima / Docker). Dev-only credentials; never used in prod.
+name: tradeassist-dev
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: tradeassist_admin
+      POSTGRES_PASSWORD: ${TRADEASSIST_DEV_PG_PASSWORD:-devpass}
+      POSTGRES_DB: postgres
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pg_dev:/var/lib/postgresql
+      - ./deploy/dev/init-databases.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradeassist_admin -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  valkey:
+    image: valkey/valkey:8.1-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--appendfsync", "everysec",
+              "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["valkey_dev:/data"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  pg_dev:
+  valkey_dev:
