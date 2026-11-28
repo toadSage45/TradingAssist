@@ -7,8 +7,11 @@ requires-python = ">=3.13,<3.15"
 dependencies = [
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
+    "cryptography>=50.0.2",
+    "httpx>=0.29.0",
     "msgspec>=0.22.0",
     "orjson>=3.13.0",
+    "prometheus-client>=0.26.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
     "redis[hiredis]>=8.2.0",
@@ -23,6 +26,8 @@ requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+# Research-node extras (RAG, lake, backtests) land here from Phase 1; never in the execution image.
+research = []
 dev = [
     "asyncpg-stubs>=0.32.0",
     "hypothesis>=6.170.23",

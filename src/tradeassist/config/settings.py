@@ -46,6 +46,8 @@ class AppSettings(BaseSettings):
 
     config_dir: Path = Path("config")
     halt_sentinel_path: Path = Path("/var/lib/tradeassist/TRADING_HALTED")
+    health_host: str = "127.0.0.1"  # the container sets its bind address via env
+    health_port: int = 8080
 
     postgres_dsn: SecretStr | None = None
     valkey_dsn: SecretStr | None = None

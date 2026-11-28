@@ -1,0 +1,6 @@
+[Unit]
+Description=Probe the TradeAssist engine /healthz and alert on failure
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'curl -fsS --max-time 3 http://127.0.0.1:8080/healthz >/dev/null || /opt/tradeassist/deploy/systemd/notify-telegram.sh "healthz FAILED on $(hostname)"'

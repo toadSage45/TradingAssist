@@ -1,0 +1,36 @@
+# Gate 5: deploy freeze (Phase 0.13). Deploys run only by hand and never during the market
+# window or a special-session day; HALT_CONFIRMED overrides it (trading already halted).
+# The actual deploy steps (Tailscale + OCI) are added in Phase 9.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      override:
+        description: "Type HALT_CONFIRMED to deploy inside the freeze (trading must be halted)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  freeze:
+    name: "gate 5: deploy freeze"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { python-version: "3.14", enable-cache: true }
+      - run: uv sync --locked --no-dev
+      - name: check market window
+        env:
+          OVERRIDE: ${{ inputs.override }}
+        run: |
+          if uv run --no-sync python scripts/is_market_window.py; then exit 0; fi
+          if [ "$OVERRIDE" = "HALT_CONFIRMED" ]; then
+            echo "::warning::freeze overridden with HALT_CONFIRMED"; exit 0
+          fi
+          exit 1
+  deploy:
+    needs: freeze
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Deploy steps arrive in Phase 9 (OCI exec node over Tailscale)."

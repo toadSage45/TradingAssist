@@ -1,0 +1,61 @@
+# Execution node (OCI Always Free ARM). Secrets come from /run/tradeassist-secrets (tmpfs,
+# written by deploy/systemd/tradeassist-secrets.sh); nothing secret lives in this file.
+name: tradeassist-exec
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"  # systemd owns restarts (bounded: StartLimitBurst=3 in 300 s)
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_USER: tradeassist_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/TRADEASSIST_PG_ADMIN_PASSWORD
+      POSTGRES_DB: tradeassist_exec
+    volumes:
+      - pg_exec:/var/lib/postgresql
+      - /run/tradeassist-secrets:/run/secrets:ro
+    tmpfs: ["/var/run/postgresql", "/tmp"]
+    ports: ["127.0.0.1:5432:5432"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradeassist_admin -d tradeassist_exec"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  valkey:
+    image: valkey/valkey:8.1.12-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--appendfsync", "everysec",
+              "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["valkey_exec:/data"]
+    ports: ["127.0.0.1:6379:6379"]
+    <<: *hardening
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  engine:
+    image: ${TRADEASSIST_IMAGE:-tradeassist-exec:latest}
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    environment:
+      TRADEASSIST_ENV: ${TRADEASSIST_ENV:-paper}
+      TRADEASSIST_HEALTH_HOST: 0.0.0.0
+      TRADEASSIST_HALT_SENTINEL_PATH: /var/lib/tradeassist/TRADING_HALTED
+    volumes:
+      - /run/tradeassist-secrets:/run/tradeassist-secrets:ro
+      - halt_state:/var/lib/tradeassist
+    tmpfs: ["/tmp"]
+    ports: ["127.0.0.1:8080:8080"]
+    stop_grace_period: 35s
+    <<: *hardening
+volumes:
+  pg_exec:
+  valkey_exec:
+  halt_state:

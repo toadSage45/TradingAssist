@@ -1,0 +1,62 @@
+# Broker API limits and behaviours (Phase 0.17). Source: Phase 0B report §F / plan Appendix D,
+# verified 2026-11. Re-verify quarterly and after any broker circular. Times are IST.
+# MIS cutoffs are for CAS v1; brokers have NOT yet published post-2026-12-07 (CAS v2) cutoffs,
+# so `mis_cutoffs_confirmed_for_cas_v2: false` blocks the square-off planner from guessing.
+schema_version: 1
+verified_on: 2026-11-28
+brokers:
+  zerodha:
+    orders_per_second: 10
+    orders_per_minute: 200
+    orders_per_day: 5000
+    max_modifications_per_order: 25
+    market_orders_via_api: protection_required
+    login_automation_allowed: false
+    token_expiry: "06:00"
+    kill_switch_api: false
+    static_ip: { ipv4: true, ipv6: true, cloud_ok: true }
+    mis_square_off: { cas: "15:12", non_cas: "15:25", fee_paise: 5900 }
+    mis_cutoffs_confirmed_for_cas_v2: false
+  dhan:
+    orders_per_second: 10
+    orders_per_day: 7000
+    market_orders_via_api: converted_to_mpp
+    login_automation_allowed: true
+    token_expiry: "24h"
+    kill_switch_api: true
+    static_ip: { ipv4: true, ipv6: false, cloud_ok: true, change_cooldown_days: 7 }
+    mis_square_off: { cas: "15:10", non_cas: "15:10", fee_paise: 2360 }
+    mis_cutoffs_confirmed_for_cas_v2: false
+  fyers:
+    orders_per_second: 10
+    orders_per_minute: 200
+    minute_breaches_before_day_block: 3
+    market_orders_via_api: converted_to_mpp
+    login_automation_allowed: false
+    token_expiry: "06:30"
+    kill_switch_api: true
+    static_ip: { ipv4: true, ipv6: false, cloud_ok: true }
+    mis_square_off: { cas: "15:05", non_cas: "15:20", fee_paise: 5900 }
+    mis_cutoffs_confirmed_for_cas_v2: false
+  angel_one:
+    orders_per_second: 9  # combined across endpoints
+    orders_per_minute: 500
+    modifications_per_hour: 1000
+    market_orders_via_api: banned  # MARKET and IOC both rejected
+    login_automation_allowed: true
+    token_expiry: "00:00"
+    kill_switch_api: false
+    static_ip: { ipv4: true, ipv6: false, cloud_ok: true }
+    mis_square_off: { cas: "15:10", non_cas: "15:10", fee_paise: 0 }
+    mis_cutoffs_confirmed_for_cas_v2: false
+  upstox:
+    orders_per_second: 10
+    orders_per_minute: 500
+    orders_per_30_minutes: 2000
+    market_orders_via_api: protection_required
+    login_automation_allowed: false  # manual morning approval
+    token_expiry: "03:30"
+    kill_switch_api: true  # 12 h cooldown
+    static_ip: { ipv4: true, ipv6: true, cloud_ok: true, ip_change_invalidates_tokens: true }
+    mis_square_off: { cas: "15:10", non_cas: "15:25", fee_paise: 8850 }
+    mis_cutoffs_confirmed_for_cas_v2: false

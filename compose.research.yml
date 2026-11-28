@@ -1,0 +1,38 @@
+# Research node (home PC). Prometheus scrapes the exec node over Tailscale; alerts go to
+# Telegram via Alertmanager. Grafana Cloud free + Healthchecks.io are the off-host backstops.
+name: tradeassist-research
+services:
+  pgvector:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: tradeassist_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/TRADEASSIST_PG_ADMIN_PASSWORD
+      POSTGRES_DB: tradeassist_research
+    volumes:
+      - pg_research:/var/lib/postgresql
+      - /run/tradeassist-secrets:/run/secrets:ro
+    ports: ["127.0.0.1:5433:5432"]
+    restart: unless-stopped
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - prom_data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    volumes:
+      - ./deploy/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - /run/tradeassist-secrets:/run/secrets:ro
+    ports: ["127.0.0.1:9093:9093"]
+    restart: unless-stopped
+  research:
+    image: ${TRADEASSIST_RESEARCH_IMAGE:-tradeassist-research:latest}
+    depends_on: [pgvector]
+    volumes: ["/run/tradeassist-secrets:/run/tradeassist-secrets:ro"]
+    restart: "no"
+volumes:
+  pg_research:
+  prom_data:

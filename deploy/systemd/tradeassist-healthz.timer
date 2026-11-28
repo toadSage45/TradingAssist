@@ -1,0 +1,10 @@
+[Unit]
+Description=Probe TradeAssist /healthz every 15 s
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=15
+AccuracySec=1
+
+[Install]
+WantedBy=timers.target

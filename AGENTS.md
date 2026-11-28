@@ -12,6 +12,7 @@ uv run lint-imports                           # architecture contracts
 uv run python scripts/ast_guardrails.py src   # wall clock + MARKET bans
 uv run pytest -m "not integration and not benchmark"
 uv run pytest -m integration                  # needs `just up` (Colima + compose.dev.yml)
+just cov-gate                                 # per-package coverage thresholds (95/85/80)
 ```
 (`just check` runs all of these.)
 

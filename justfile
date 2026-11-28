@@ -36,3 +36,14 @@ migrate-dev:
 
 test-int:
     uv run pytest -m integration
+
+cov-gate:
+    uv run pytest -m "not benchmark" --cov --cov-branch --cov-report=json
+    uv run python scripts/check_pkg_coverage.py coverage.json
+
+image:
+    docker build --target execution -t tradeassist-exec:dev .
+    docker run -i --rm --entrypoint python tradeassist-exec:dev -I - < scripts/check_execution_purity.py
+
+freeze-check:
+    uv run python scripts/is_market_window.py

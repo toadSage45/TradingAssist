@@ -1,0 +1,20 @@
+[Unit]
+Description=TradeAssist execution stack (compose.exec.yml)
+Requires=docker.service tradeassist-secrets.service
+After=docker.service tradeassist-secrets.service network-online.target chronyd.service
+Wants=network-online.target
+StartLimitBurst=3
+StartLimitIntervalSec=300
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/tradeassist
+ExecStart=/usr/bin/docker compose -f compose.exec.yml up --abort-on-container-exit engine
+ExecStop=/usr/bin/docker compose -f compose.exec.yml stop --timeout 35 engine
+ExecStopPost=/opt/tradeassist/deploy/systemd/notify-telegram.sh "tradeassist-exec stopped: result=${SERVICE_RESULT} code=${EXIT_CODE} status=${EXIT_STATUS}"
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+
+[Install]
+WantedBy=multi-user.target
