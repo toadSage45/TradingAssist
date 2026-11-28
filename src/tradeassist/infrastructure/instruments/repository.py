@@ -27,6 +27,7 @@ _COLUMNS = (
     "surveillance",
     "broker_tokens",
     "master_date",
+    "legal_name",
 )
 
 
@@ -47,6 +48,7 @@ def _record(i: Instrument, trading_date: date) -> tuple[object, ...]:
         i.surveillance,
         orjson.dumps(dict(i.broker_tokens)).decode(),
         trading_date,
+        i.legal_name,
     )
 
 
@@ -128,6 +130,7 @@ async def load_master(pool: asyncpg.Pool) -> MasterSnapshot | None:
             price_band_pct=r["price_band_pct"],
             surveillance=r["surveillance"],
             broker_tokens=orjson.loads(r["broker_tokens"]),
+            legal_name=r["legal_name"],
         )
         for r in rows
     }

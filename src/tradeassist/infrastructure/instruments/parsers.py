@@ -166,6 +166,26 @@ def parse_sec_list(text: str) -> dict[tuple[str, str], int]:
     return bands
 
 
+def parse_sec_list_names(text: str) -> dict[tuple[str, str], str]:
+    """(symbol, series) -> legal name, e.g. KHFM HOSPITALITY AND FACILITY ... LIMITED."""
+    return {
+        (rec["Symbol"].strip(), rec["Series"].strip()): " ".join(rec["Security Name"].split())
+        for rec in csv.DictReader(io.StringIO(text))
+        if rec.get("Security Name")
+    }
+
+
+def parse_dhan_bse_codes(text: str) -> dict[str, str]:
+    """ISIN -> BSE scrip code, from Dhan's BSE equity rows (SECURITY_ID is the scrip code)."""
+    codes: dict[str, str] = {}
+    for rec in csv.DictReader(io.StringIO(text)):
+        if rec.get("EXCH_ID") == "BSE" and rec.get("SEGMENT") == "E":
+            isin = rec.get("ISIN") or ""
+            if len(isin) == 12 and rec.get("SECURITY_ID"):
+                codes.setdefault(isin, rec["SECURITY_ID"])
+    return codes
+
+
 def merge_master(
     trading_date: date,
     upstox: Iterable[UpstoxRow],
@@ -173,6 +193,8 @@ def merge_master(
     dhan: Iterable[DhanRow],
     fo_lots: Mapping[str, int],
     bands: Mapping[tuple[str, str], int],
+    legal_names: Mapping[tuple[str, str], str] | None = None,
+    bse_codes: Mapping[str, str] | None = None,
 ) -> MasterSnapshot:
     """Upstox (data broker) is the base; other sources enrich and cross-check."""
     fy = {r.isin: r for r in fyers}
@@ -197,6 +219,8 @@ def merge_master(
             tokens["fyers"] = f.ticker
         if d:
             tokens["dhan"] = d.security_id
+        if bse_codes and up.isin in bse_codes:
+            tokens["bse"] = bse_codes[up.isin]
         instruments[up.isin] = Instrument(
             isin=up.isin,
             symbol=up.symbol,
@@ -212,5 +236,6 @@ def merge_master(
             price_band_pct=bands.get((up.symbol, up.series)),
             surveillance=(f.surveillance if f else None) or (d.surveillance if d else None),
             broker_tokens=tokens,
+            legal_name=(legal_names or {}).get((up.symbol, up.series)),
         )
     return MasterSnapshot(trading_date, instruments, tuple(sorted(warnings)))

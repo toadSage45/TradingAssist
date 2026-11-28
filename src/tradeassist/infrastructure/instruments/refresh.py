@@ -21,9 +21,11 @@ from tradeassist.domain.instruments import (
 from tradeassist.infrastructure.instruments.parsers import (
     merge_master,
     parse_dhan,
+    parse_dhan_bse_codes,
     parse_fo_mktlots,
     parse_fyers,
     parse_sec_list,
+    parse_sec_list_names,
     parse_upstox,
 )
 
@@ -57,13 +59,17 @@ async def fetch_sources(
 def build_master(
     trading_date: date, raw: dict[str, bytes], previous: MasterSnapshot | None
 ) -> RefreshResult:
+    dhan_text = raw["dhan"].decode("utf-8", errors="replace")
+    sec_list = raw["sec_list"].decode("utf-8", errors="replace")
     snapshot = merge_master(
         trading_date,
         upstox=parse_upstox(raw["upstox"]),
         fyers=parse_fyers(raw["fyers"]),
-        dhan=parse_dhan(raw["dhan"].decode("utf-8", errors="replace")),
+        dhan=parse_dhan(dhan_text),
         fo_lots=parse_fo_mktlots(raw["fo_mktlots"].decode("utf-8", errors="replace")),
-        bands=parse_sec_list(raw["sec_list"].decode("utf-8", errors="replace")),
+        bands=parse_sec_list(sec_list),
+        legal_names=parse_sec_list_names(sec_list),
+        bse_codes=parse_dhan_bse_codes(dhan_text),
     )
     check_invariants(snapshot, previous)
     return RefreshResult(snapshot, diff_masters(previous, snapshot) if previous else None)

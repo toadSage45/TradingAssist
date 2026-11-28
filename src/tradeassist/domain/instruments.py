@@ -35,6 +35,7 @@ class Instrument:
     price_band_pct: int | None = None  # fixed band for non-F&O stocks (sec_list.csv)
     surveillance: str | None = None  # ASM/GSM marker if any
     broker_tokens: Mapping[str, str] = field(default_factory=dict)
+    legal_name: str | None = None  # NSE sec_list "Security Name" (what RSS titles use)
 
     @property
     def mis_eligible(self) -> bool:

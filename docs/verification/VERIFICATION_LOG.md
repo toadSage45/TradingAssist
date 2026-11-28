@@ -60,3 +60,5 @@ When you re-verify something, add a row to the change log at the bottom with the
 | 2026-11-28 | V01–V21 + new facts | Entered from the Phase 0B report | `docs/research-reports/phase-0B.md` |
 | 2026-11-28 | 2024/2025 holidays and special sessions | Entered | NSE circulars via D01 (`docs/delegation/D01-result.md`) |
 | 2026-11-28 | Instrument-master file formats (Upstox, FYERS, Dhan, NSE fo_mktlots/sec_list) | Checked against real downloads; golden samples in `tests/golden/instruments/` | Phase 0.7 |
+| 2026-11-28 | NSE/BSE RSS formats and buffer sizes (Phase 1.8 open item) | NSE announcements 240 items (~15 h, Saturday); NSE board meetings 3; NSE corporate actions 5; NSE financial results 3; BSE announcements 644–649; BSE board meetings 7 (today's meetings only); BSE corporate actions 33. NSE items have no symbol (company legal name only) | live fetch; golden copies in `tests/golden/feeds/` |
+| 2026-11-28 | NSE `fo_secban.csv` and `fao_participant_oi_DDMMYYYY.csv` formats | Ban list header carries the trade date; participant-OI title row is double-quoted and splits the date across CSV cells | live fetch; `tests/golden/nse_files/` |

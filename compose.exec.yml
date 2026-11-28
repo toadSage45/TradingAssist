@@ -55,6 +55,21 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     stop_grace_period: 35s
     <<: *hardening
+  collector:
+    image: ${TRADEASSIST_IMAGE:-tradeassist-exec:latest}
+    entrypoint: ["python", "-m", "tradeassist.apps.collector"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      TRADEASSIST_ENV: ${TRADEASSIST_ENV:-paper}
+    volumes:
+      - /run/tradeassist-secrets:/run/tradeassist-secrets:ro
+    tmpfs: ["/tmp"]
+    healthcheck:
+      disable: true  # liveness is the Healthchecks.io ping each cycle
+    stop_grace_period: 10s
+    <<: *hardening
+    restart: unless-stopped  # 24x7 reader with no trading side effects
 volumes:
   pg_exec:
   valkey_exec:

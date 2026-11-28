@@ -54,6 +54,7 @@ class AppSettings(BaseSettings):
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: str | None = None
     sentry_dsn: SecretStr | None = None
+    collector_healthcheck_url: SecretStr | None = None  # Healthchecks.io ping URL (free)
     broker_name: Literal["upstox", "angel_one", "shoonya", "dhan", "fyers", "zerodha", "paper"] = (
         "paper"
     )
