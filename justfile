@@ -47,3 +47,19 @@ image:
 
 freeze-check:
     uv run python scripts/is_market_window.py
+
+# --- secrets (sops + age), see docs/setup/KEYS_AND_SECRETS.md ---
+# sops on macOS looks in ~/Library/Application Support by default; pin the key we create.
+export SOPS_AGE_KEY_FILE := env_var_or_default("SOPS_AGE_KEY_FILE", home_directory() / ".config/sops/age/keys.txt")
+
+secrets-init:
+    ./scripts/secrets_init.sh
+
+secrets-edit:
+    sops secrets/dev.enc.yaml
+
+with-secrets *ARGS:
+    uv run python scripts/with_secrets.py -- {{ARGS}}
+
+check-keys:
+    uv run python scripts/with_secrets.py -- uv run python scripts/check_keys.py

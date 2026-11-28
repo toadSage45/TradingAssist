@@ -10,7 +10,7 @@ from typing import Protocol
 import asyncpg
 
 from tradeassist.domain.feed_health import PollRecord
-from tradeassist.infrastructure.feeds.rss import FeedItem
+from tradeassist.infrastructure.feeds.rss import FeedItem, FeedSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,8 +31,8 @@ class PollResult:
 
 
 class LedgerStore(Protocol):
-    async def insert(self, entries: Sequence[LedgerEntry]) -> int:
-        """Insert unseen entries; returns how many were new."""
+    async def insert(self, entries: Sequence[LedgerEntry]) -> list[str]:
+        """Insert unseen entries; returns the dedup keys that were new."""
         ...
 
     async def record_poll(self, result: PollResult) -> None: ...
@@ -43,12 +43,12 @@ class MemoryLedger:
         self.entries: dict[str, LedgerEntry] = {}
         self.polls: list[PollResult] = []
 
-    async def insert(self, entries: Sequence[LedgerEntry]) -> int:
-        new = 0
+    async def insert(self, entries: Sequence[LedgerEntry]) -> list[str]:
+        new: list[str] = []
         for entry in entries:
             if entry.item.dedup_key not in self.entries:
                 self.entries[entry.item.dedup_key] = entry
-                new += 1
+                new.append(entry.item.dedup_key)
         return new
 
     async def record_poll(self, result: PollResult) -> None:
@@ -70,9 +70,9 @@ class PostgresLedger:
     def __init__(self, pool: asyncpg.Pool) -> None:
         self._pool = pool
 
-    async def insert(self, entries: Sequence[LedgerEntry]) -> int:
+    async def insert(self, entries: Sequence[LedgerEntry]) -> list[str]:
         if not entries:
-            return 0
+            return []
         cols: list[list[object]] = [[] for _ in range(16)]
         for e in entries:
             i = e.item
@@ -83,8 +83,8 @@ class PostgresLedger:
             )  # fmt: skip
             for col, value in zip(cols, values, strict=True):
                 col.append(value)
-        status = await self._pool.execute(_INSERT, *cols)
-        return int(status.rsplit(" ", 1)[-1])
+        rows = await self._pool.fetch(_INSERT + " RETURNING dedup_key", *cols)
+        return [r["dedup_key"] for r in rows]
 
     async def record_poll(self, result: PollResult) -> None:
         r = result.record
@@ -110,3 +110,40 @@ class PostgresLedger:
             since,
         )
         return [PollRecord(**dict(r)) for r in rows]
+
+
+_SELECT = (
+    "SELECT source, isin, symbol, company, bse_code, subject, description, link, published_at,"
+    " meeting_date, purpose, ex_date, series, segment, first_seen_at FROM public.rss_ledger"
+)
+
+
+def _entry(r: asyncpg.Record) -> LedgerEntry:
+    item = FeedItem(
+        FeedSource(r["source"]), r["company"], r["link"], r["description"], r["published_at"],
+        bse_code=r["bse_code"], subject=r["subject"], meeting_date=r["meeting_date"],
+        purpose=r["purpose"], ex_date=r["ex_date"], series=r["series"], segment=r["segment"],
+    )  # fmt: skip
+    return LedgerEntry(
+        item, r["isin"].strip() if r["isin"] else None, r["symbol"], r["first_seen_at"]
+    )
+
+
+class PostgresLedgerReader:
+    """Read side for the research node (connects to execution Postgres over Tailscale)."""
+
+    def __init__(self, pool: asyncpg.Pool) -> None:
+        self._pool = pool
+
+    async def entries_since(self, isins: Sequence[str], since: datetime) -> list[LedgerEntry]:
+        rows = await self._pool.fetch(
+            _SELECT
+            + " WHERE isin = ANY($1::text[]) AND coalesce(published_at, first_seen_at) >= $2"
+            " ORDER BY seq",
+            list(isins),
+            since,
+        )
+        return [_entry(r) for r in rows]
+
+    async def polls_since(self, since: datetime) -> list[PollRecord]:
+        return await PostgresLedger(self._pool).polls_since(since)

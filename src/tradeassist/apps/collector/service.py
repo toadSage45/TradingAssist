@@ -43,6 +43,7 @@ class _Conditional:
 @dataclass(slots=True)
 class CycleReport:
     results: list[PollResult] = field(default_factory=list)
+    new_entries: list[LedgerEntry] = field(default_factory=list)
 
     @property
     def all_ok(self) -> bool:
@@ -72,6 +73,10 @@ class Collector:
         self._on_cycle = on_cycle
 
     async def poll(self, source: FeedSource) -> PollResult:
+        result, _ = await self._poll(source)
+        return result
+
+    async def _poll(self, source: FeedSource) -> tuple[PollResult, list[LedgerEntry]]:
         started = self._clock.now_utc()
         cond = self._conditional[source]
         status: int | None = None
@@ -85,7 +90,7 @@ class Collector:
                     PollRecord(source.value, started, self._clock.now_utc(), True), status, 0, 0
                 )
                 await self._ledger.record_poll(result)
-                return result
+                return result, []
             if not fetched.ok:
                 raise FetchError(FEED_URLS[source], f"HTTP {status}")
             items = parse_feed(source, fetched.content)
@@ -99,7 +104,7 @@ class Collector:
             )
             log.warning("collector_poll_failed", source=source.value, error=str(exc))
             await self._ledger.record_poll(result)
-            return result
+            return result, []
         cond.etag, cond.last_modified = fetched.etag, fetched.last_modified
         directory = self._directory()
         seen_at = self._clock.now_utc()
@@ -111,7 +116,8 @@ class Collector:
                     item, inst.isin if inst else None, inst.symbol if inst else None, seen_at
                 )
             )
-        new = await self._ledger.insert(entries)
+        new_keys = set(await self._ledger.insert(entries))
+        new = len(new_keys)
         stamps = [i.published_at for i in items if i.published_at is not None]
         result = PollResult(
             PollRecord(
@@ -122,10 +128,14 @@ class Collector:
             new,
         )
         await self._ledger.record_poll(result)
-        return result
+        return result, [e for e in entries if e.item.dedup_key in new_keys]
 
     async def run_cycle(self) -> CycleReport:
-        report = CycleReport([await self.poll(source) for source in self._sources])
+        report = CycleReport()
+        for source in self._sources:
+            result, fresh = await self._poll(source)
+            report.results.append(result)
+            report.new_entries.extend(fresh)
         log.info("collector_cycle", ok=report.all_ok, new_items=report.new_items)
         if self._on_cycle is not None:
             await self._on_cycle(report)

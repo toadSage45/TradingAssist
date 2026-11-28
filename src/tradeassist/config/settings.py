@@ -55,6 +55,11 @@ class AppSettings(BaseSettings):
     telegram_chat_id: str | None = None
     sentry_dsn: SecretStr | None = None
     collector_healthcheck_url: SecretStr | None = None  # Healthchecks.io ping URL (free)
+    groq_api_key: SecretStr | None = None  # free tier
+    gemini_api_key: SecretStr | None = None  # free tier (public filings only)
+    upstox_analytics_token: SecretStr | None = None  # read-only, 1-year validity
+    research_postgres_dsn: SecretStr | None = None  # research node (pgvector)
+    data_dir: Path = Path("data")  # research node: pdfs/, snapshots/
     broker_name: Literal["upstox", "angel_one", "shoonya", "dhan", "fyers", "zerodha", "paper"] = (
         "paper"
     )

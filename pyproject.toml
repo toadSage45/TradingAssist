@@ -28,7 +28,13 @@ build-backend = "uv_build"
 
 [dependency-groups]
 # Research-node extras (RAG, lake, backtests) land here from Phase 1; never in the execution image.
-research = []
+research = [
+    "fastembed>=0.9.1",
+    "onnxruntime>=1.32.0",
+    "pdfplumber>=0.11.11",
+    "pypdfium2>=5.15.2",
+    "rapidocr>=3.10.0",
+]
 dev = [
     "asyncpg-stubs>=0.32.0",
     "hypothesis>=6.170.23",
@@ -42,6 +48,10 @@ dev = [
     "time-machine>=3.6.0",
     "types-defusedxml>=0.7.0.20260504",
 ]
+
+[tool.uv]
+# Local dev and CI get every group; images pick groups explicitly (--no-default-groups).
+default-groups = ["dev", "research"]
 
 [tool.ruff]
 target-version = "py313"
@@ -74,6 +84,11 @@ warn_unused_ignores = true
 mypy_path = "src"
 files = ["src", "tests", "scripts"]
 
+[[tool.mypy.overrides]]
+# Research-node libraries without type information.
+module = ["pypdfium2", "pypdfium2.*", "rapidocr", "rapidocr.*", "fastembed", "fastembed.*"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
@@ -102,6 +117,9 @@ name = "Execution plane never imports research code or ML/LLM/scraping libraries
 type = "forbidden"
 source_modules = [
     "tradeassist.apps.execution",
+    "tradeassist.apps.collector",
+    "tradeassist.adapters",
+    "tradeassist.infrastructure",
     "tradeassist.domain",
     "tradeassist.application",
     "tradeassist.core",
@@ -109,6 +127,10 @@ source_modules = [
 ]
 forbidden_modules = [
     "tradeassist.research",
+    "pypdfium2",
+    "pdfplumber",
+    "rapidocr",
+    "onnxruntime",
     "torch",
     "sentence_transformers",
     "fastembed",

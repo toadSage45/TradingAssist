@@ -8,7 +8,9 @@ from pathlib import Path
 
 import asyncpg
 import structlog
+from redis.asyncio import Redis
 
+from tradeassist.apps.collector.intraday import IntradayFilingLoop
 from tradeassist.apps.collector.service import Collector, CycleReport
 from tradeassist.config.calendar import NseCalendar
 from tradeassist.config.settings import AppSettings, load_settings
@@ -32,10 +34,14 @@ class DirectoryCache:
         self._clock = clock
         self._pool = pool
         self._directory = IssuerDirectory(MasterSnapshot(date.min, {}))
+        self._fo_symbols: frozenset[str] = frozenset()
         self._loaded_ns: int | None = None
 
     def get(self) -> IssuerDirectory:
         return self._directory
+
+    def fo_symbols(self) -> frozenset[str]:
+        return self._fo_symbols
 
     async def refresh_if_due(self) -> None:
         now = self._clock.monotonic_ns()
@@ -46,6 +52,9 @@ class DirectoryCache:
             log.warning("collector_no_instrument_master")
         else:
             self._directory = IssuerDirectory(master)
+            self._fo_symbols = frozenset(
+                i.symbol for i in master.instruments.values() if i.is_fo_underlying
+            )
         self._loaded_ns = now
 
 
@@ -59,9 +68,17 @@ async def amain(settings: AppSettings) -> int:
     http = PoliteHttpClient(clock, make_async_client())
     directories = DirectoryCache(clock, pool)
     ping = settings.collector_healthcheck_url
+    valkey = (
+        Redis.from_url(settings.valkey_dsn.get_secret_value(), protocol=3)
+        if settings.valkey_dsn is not None
+        else None
+    )
+    intraday = IntradayFilingLoop(clock, valkey, directories.fo_symbols) if valkey else None
 
     async def on_cycle(report: CycleReport) -> None:
         await directories.refresh_if_due()
+        if intraday is not None:
+            await intraday(report)
         if ping is not None:
             url = ping.get_secret_value() + ("" if report.all_ok else "/fail")
             try:
@@ -82,6 +99,8 @@ async def amain(settings: AppSettings) -> int:
         await collector.run_forever(is_trading_day)
     finally:
         await pool.close()
+        if valkey is not None:
+            await valkey.aclose()
         listener.stop()
     return 0
 

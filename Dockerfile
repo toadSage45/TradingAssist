@@ -23,19 +23,19 @@ FROM base AS execution-build
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --no-dev --no-install-project
+    uv sync --no-default-groups --no-install-project
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-dev --no-editable
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-default-groups --no-editable
 
 FROM base AS research-build
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --no-dev --group research --no-install-project
+    uv sync --no-default-groups --group research --no-install-project
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-dev --group research --no-editable
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-default-groups --group research --no-editable
 
 FROM base AS runtime
 RUN groupadd --gid 10001 app \
@@ -49,7 +49,7 @@ EXPOSE 8080
 
 FROM runtime AS research
 COPY --from=research-build --chown=10001:10001 /app/.venv /app/.venv
-CMD ["python", "-c", "print('research node: run a research app module')"]
+ENTRYPOINT ["python", "-m", "tradeassist.apps.research"]
 
 FROM runtime AS execution
 COPY --from=execution-build --chown=10001:10001 /app/.venv /app/.venv

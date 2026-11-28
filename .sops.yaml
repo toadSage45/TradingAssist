@@ -1,0 +1,5 @@
+# sops rules: which age PUBLIC keys can decrypt which file. Safe to commit.
+# prod/paper get their own keys on the OCI node in Phase 9 (a dev key never decrypts prod).
+creation_rules:
+  - path_regex: secrets/dev\.enc\.yaml$
+    age: age146ucjgl79tkh7t65ggl7m4kfkspcdl75zrdpvarl9nsyx5tdn37sfzppjz

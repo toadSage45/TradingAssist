@@ -1,5 +1,7 @@
 # Encrypted secrets (sops + age)
 
+Step-by-step setup for the free API keys: [`docs/setup/KEYS_AND_SECRETS.md`](../docs/setup/KEYS_AND_SECRETS.md).
+
 Only `*.enc.yaml` files (encrypted with sops/age) belong here. Never commit plaintext.
 
 ```bash

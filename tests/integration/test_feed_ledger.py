@@ -23,8 +23,8 @@ async def test_ledger_insert_dedup_and_polls(migrated_db: str) -> None:
         ledger = PostgresLedger(pool)
         items = feed(FeedSource.NSE_CORPORATE_ACTIONS) + feed(FeedSource.BSE_BOARD_MEETINGS)
         entries = [LedgerEntry(i, None, None, SEEN) for i in items]
-        assert await ledger.insert(entries) == len(items)
-        assert await ledger.insert(entries) == 0
+        assert len(await ledger.insert(entries)) == len(items)
+        assert await ledger.insert(entries) == []
         row = await pool.fetchrow(
             "SELECT company, ex_date, purpose FROM public.rss_ledger"
             " WHERE source = 'NSE_CA' ORDER BY seq LIMIT 1"

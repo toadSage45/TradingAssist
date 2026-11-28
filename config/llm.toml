@@ -1,0 +1,26 @@
+# Tier 2 LLM backends (Phase 1.4). Zero budget: free tiers only, tried in this order.
+# Model IDs change often and the R1 IDs are UNVERIFIED: check each provider's model list
+# on setup day and edit here (no code change needed).
+daily_usd_cap = 0.0
+quota_headroom = 0.8          # stop at 80% of each free tier's daily limit
+
+[[backends]]
+provider = "groq"
+model = "openai/gpt-oss-120b"
+requests_per_day = 1000
+tokens_per_day = 200000
+timeout_s = 30
+
+[[backends]]
+provider = "gemini"           # unpaid tier may use prompts for training: public filings only
+model = "gemini-3.5-flash-lite"   # 2.5 is closed to new users (verified 2026-11-28)
+requests_per_day = 1000
+tokens_per_day = 1000000
+timeout_s = 30
+
+[[backends]]
+provider = "ollama"           # local, private, offline fallback
+model = "llama3.2"
+requests_per_day = 100000
+tokens_per_day = 100000000
+timeout_s = 90

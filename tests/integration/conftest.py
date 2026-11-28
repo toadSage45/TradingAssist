@@ -22,6 +22,7 @@ ADMIN_DSN = os.environ.get(
 )
 VALKEY_URL = os.environ.get("TRADEASSIST_TEST_VALKEY_URL", "redis://127.0.0.1:6379/15")
 TEST_DB = "tradeassist_it"
+RESEARCH_TEST_DB = "tradeassist_research_it"
 
 
 async def _admin(db: str = "postgres") -> asyncpg.Connection:
@@ -54,6 +55,34 @@ def migrated_db() -> str:
         capture_output=True,
     )
     return f"{ADMIN_DSN}/{TEST_DB}"
+
+
+@pytest.fixture(scope="session")
+def research_db() -> str:
+    """Fresh research database (pgvector) with the ``research`` migration chain applied."""
+    import asyncio
+
+    async def _recreate() -> None:
+        conn = await _admin()
+        try:
+            await conn.execute(f"DROP DATABASE IF EXISTS {RESEARCH_TEST_DB} WITH (FORCE)")
+            await conn.execute(f"CREATE DATABASE {RESEARCH_TEST_DB}")
+        finally:
+            await conn.close()
+
+    try:
+        asyncio.run(_recreate())
+    except (OSError, asyncpg.PostgresError) as exc:
+        pytest.skip(f"Postgres unavailable: {exc!r}")
+    dsn = f"{ADMIN_DSN}/{RESEARCH_TEST_DB}".replace("postgresql://", "postgresql+asyncpg://", 1)
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "-n", "research", "upgrade", "head"],
+        cwd=ROOT,
+        env={**os.environ, "TRADEASSIST_MIGRATION_DSN": dsn},
+        check=True,
+        capture_output=True,
+    )
+    return f"{ADMIN_DSN}/{RESEARCH_TEST_DB}"
 
 
 @pytest.fixture

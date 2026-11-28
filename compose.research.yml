@@ -31,8 +31,16 @@ services:
   research:
     image: ${TRADEASSIST_RESEARCH_IMAGE:-tradeassist-research:latest}
     depends_on: [pgvector]
-    volumes: ["/run/tradeassist-secrets:/run/tradeassist-secrets:ro"]
-    restart: "no"
+    environment:
+      TRADEASSIST_DATA_DIR: /data
+    volumes:
+      - /run/tradeassist-secrets:/run/tradeassist-secrets:ro
+      - research_data:/data            # pdfs/ and snapshots/
+      - fastembed_cache:/tmp/fastembed_cache
+    extra_hosts: ["host.docker.internal:host-gateway"]  # Ollama on the PC
+    restart: unless-stopped
 volumes:
+  research_data:
+  fastembed_cache:
   pg_research:
   prom_data:

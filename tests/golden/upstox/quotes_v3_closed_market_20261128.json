@@ -1,0 +1,96 @@
+{
+  "status": "success",
+  "data": {
+    "NSE_EQ:RELIANCE": {
+      "ohlc": {
+        "open": 1393.8,
+        "high": 1398.0,
+        "low": 1373.1,
+        "close": 1382.6,
+        "volume": 12173225,
+        "ts": 1795717800000
+      },
+      "depth": {
+        "buy": [
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          }
+        ],
+        "sell": [
+          {
+            "quantity": 5622,
+            "price": 1382.6,
+            "orders": 56
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          },
+          {
+            "quantity": 0,
+            "price": 0.0,
+            "orders": 0
+          }
+        ]
+      },
+      "timestamp": "2026-11-28T19:55:28.257+05:30",
+      "instrument_token": "NSE_EQ|INE002A01018",
+      "symbol": "RELIANCE",
+      "last_price": 1382.6,
+      "volume": 12173225,
+      "average_price": 1382.11,
+      "oi": 0.0,
+      "net_change": -13.6,
+      "total_buy_quantity": 0.0,
+      "total_sell_quantity": 5622.0,
+      "lower_circuit_limit": 1244.4,
+      "upper_circuit_limit": 1520.8,
+      "last_trade_time": "1795775333640",
+      "oi_day_high": 0.0,
+      "oi_day_low": 0.0,
+      "prev_close_price": 1396.2,
+      "year_high": 1611.8,
+      "year_low": 1152.2,
+      "previous_oi": 0.0,
+      "indicative_equilibrium_price": 0.0,
+      "reference_price": 1377.4,
+      "indicative_equilibrium_quantity": 0,
+      "indicative_imbalance_quantity_total": 0,
+      "indicative_imbalance_quantity_market": 0,
+      "cas_eligible": true
+    }
+  }
+}

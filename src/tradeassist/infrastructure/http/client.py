@@ -114,16 +114,43 @@ class PoliteHttpClient:
         last_modified: str | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> FetchResult:
-        self._policy.check(url)
-        host = (urlsplit(url).hostname or "").lower()
-        breaker = self.breaker(host)
-        request_headers = {"User-Agent": USER_AGENT, **(headers or {})}
+        request_headers = dict(headers or {})
         if etag:
             request_headers["If-None-Match"] = etag
         if last_modified:
             request_headers["If-Modified-Since"] = last_modified
+        return await self._request("GET", url, request_headers, None, self._max_attempts)
+
+    async def post_json(
+        self,
+        url: str,
+        body: object,
+        *,
+        headers: Mapping[str, str] | None = None,
+        max_attempts: int | None = None,
+        timeout_s: float | None = None,
+    ) -> FetchResult:
+        """POST a JSON body. LLM callers pass ``max_attempts=1`` and fail over to the next
+        provider instead of waiting out a 429."""
+        return await self._request(
+            "POST", url, dict(headers or {}), body, max_attempts or self._max_attempts, timeout_s
+        )
+
+    async def _request(
+        self,
+        method: str,
+        url: str,
+        headers: dict[str, str],
+        body: object | None,
+        max_attempts: int,
+        timeout_s: float | None = None,
+    ) -> FetchResult:
+        self._policy.check(url)
+        host = (urlsplit(url).hostname or "").lower()
+        breaker = self.breaker(host)
+        request_headers = {"User-Agent": USER_AGENT, **headers}
         reason = "no attempt made"
-        for attempt in range(1, self._max_attempts + 1):
+        for attempt in range(1, max_attempts + 1):
             try:
                 breaker.before_call()
             except CircuitOpenError as exc:
@@ -131,7 +158,13 @@ class PoliteHttpClient:
             await self._limiter(host).acquire()
             retry_after: float | None = None
             try:
-                response = await self._client.get(url, headers=request_headers)
+                response = await self._client.request(
+                    method,
+                    url,
+                    headers=request_headers,
+                    json=body,
+                    timeout=timeout_s if timeout_s is not None else httpx.USE_CLIENT_DEFAULT,
+                )
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 reason = type(exc).__name__
                 breaker.record_failure()
@@ -151,8 +184,8 @@ class PoliteHttpClient:
                         fetched_at=self._clock.now_utc(),
                         attempts=attempt,
                     )
-            if attempt < self._max_attempts:
+            if attempt < max_attempts:
                 delay = self._backoff_s(attempt, retry_after)
                 log.warning("http_retry", host=host, attempt=attempt, reason=reason, delay_s=delay)
                 await self._clock.sleep(delay)
-        raise FetchError(url, f"gave up after {self._max_attempts} attempts ({reason})")
+        raise FetchError(url, f"gave up after {max_attempts} attempts ({reason})")
