@@ -12,5 +12,5 @@ dist/
 .env
 .env.*
 secrets/*.dec.*
-data/
+/data/
 *.age.key
